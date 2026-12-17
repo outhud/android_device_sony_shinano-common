@@ -1,0 +1,8 @@
+// HIDL 2.0 audio HAL opens the A2DP module as "audio.a2dp"; serve it with the
+// Bluetooth Audio HAL client module (see a2dp_audio_policy_configuration.xml).
+install_symlink {
+    name: "audio.a2dp.default_symlink",
+    installed_location: "lib/hw/audio.a2dp.default.so",
+    symlink_target: "audio.bluetooth.default.so",
+    vendor: true,
+}

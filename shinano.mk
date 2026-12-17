@@ -142,6 +142,7 @@ PRODUCT_PACKAGES += \
     init.qcom.power.rc \
     init.qcom.rc \
     init.recovery.qcom.rc \
+    init.shinano.system.rc \
     init.sony.usb.rc \
     ueventd.qcom.rc
 
@@ -158,3 +159,8 @@ OVERRIDE_PRODUCT_COMPRESSED_APEX := false
 
 # Call the proprietary setup
 $(call inherit-product, vendor/sony/shinano-common/shinano-common-vendor.mk)
+
+# adbd: no nonblocking FFS on the 3.4 gadget driver (was a vendor_init setprop, which may not set adb keys)
+PRODUCT_SYSTEM_PROPERTIES += \
+    persist.adb.nonblocking_ffs=0 \
+    ro.adb.nonblocking_ffs=0

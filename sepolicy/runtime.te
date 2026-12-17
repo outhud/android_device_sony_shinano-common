@@ -1,0 +1,64 @@
+# Rules found with the B4 build (permissive run, then a short enforcing probe).
+ifdef(`z3_policy', `
+# Vendor build.prop and init rc keys
+set_prop(vendor_init, { vendor_shinano_camera_prop vendor_shinano_boot_prop vendor_shinano_display_prop vendor_shinano_qcril_prop
+                        vendor_shinano_data_prop vendor_shinano_gnss_prop vendor_shinano_sensors_prop vendor_shinano_sf_prop
+                        vendor_rild_libpath_prop })
+set_prop(tee, vendor_shinano_tee_prop)
+# init drops vendor rc property triggers vendor_init cannot read (credmgrd start)
+get_prop(vendor_init, credmgrd_prop)
+set_prop(vendor_init, vendor_shinano_legacy_prop)
+get_prop({ coredomain mediacodec rild hal_camera_default }, vendor_shinano_legacy_prop)
+# netmgrd waits for sys.boot_completed
+get_prop(netmgrd, boot_status_prop)
+get_prop(hal_keymaster_default, vendor_shinano_tee_prop)
+get_prop({ coredomain hal_camera_default hal_graphics_composer_default hal_graphics_allocator_default }, vendor_shinano_gfx_prop)
+get_prop(hal_gnss_default, vendor_shinano_data_prop)
+get_prop(hal_camera_default, vendor_shinano_display_prop)
+# Not granted (compatible_property_only): hal_camera_default reading gsm.operator.numeric (radio_prop)
+# and hal_audio_default reading audio_prop. Both blobs fall back to defaults.
+
+# /system/etc/gps.conf (also installed as gps_debug.conf, one inode) is read by the framework too
+allow system_server shinano_gnss_config:file r_file_perms;
+allow init shinano_gnss_config:file getattr;
+
+# Firmware copies under /system/etc/firmware: the kernel loader goes through ueventd
+r_dir_file(ueventd, leo_system_firmware)
+typeattribute credmgrd vendor_executes_system_violators;
+r_dir_file(credmgrd, leo_system_firmware)
+
+# Adreno user-space reads kgsl-3d0/gpuclk (sysfs_kgsl_gpuclk), which needs a search of the directory
+allow { domain -isolated_app_all } sysfs_kgsl:dir search;
+
+# netmgrd runs the system iptables (vendor_executes_system_violators) and reads its state
+allow netmgrd system_file:file rx_file_perms;
+typeattribute netmgrd data_between_core_and_vendor_violators;
+allow netmgrd net_data_file:dir r_dir_perms;
+
+# Camera HAL1 blobs: flash budget from the battery, LCD mode for the preview, MAC files
+r_dir_file(hal_camera_default, sysfs_battery_supply)
+allow hal_camera_default sysfs_graphics:file w_file_perms;
+allow { hal_camera_default mm-qcamerad } shinano_mac_dir:dir search;
+
+# KSM statistics for the memory tracker
+allow system_server sysfs_memory:file r_file_perms;
+
+# init.qcom.rc / init.camera.rc / init.qcom.power.rc
+allow vendor_init sensors_data_file:file { create getattr open setattr write };
+allow vendor_init sensors_data_file:dir { create getattr search setattr };
+allow vendor_init camera_socket:dir create_dir_perms;
+allow vendor_init { proc_shinano_vfs_cache_pressure proc_shinano_min_free_kbytes }:file { open write };
+
+# tad writes calibration files next to the MAC address
+type_transition tad shinano_mac_dir:file shinano_mac_file "wlan_txpower_2_4g";
+type_transition tad shinano_mac_dir:file shinano_mac_file "wlan_txpower_5g_low";
+type_transition tad shinano_mac_dir:file shinano_mac_file "wlan_txpower_5g_mid";
+type_transition tad shinano_mac_dir:file shinano_mac_file "wlan_txpower_5g_high";
+type_transition tad shinano_mac_dir:file shinano_mac_file "bluetooth_bdaddr";
+# Files created before the label existed
+allow tad shinano_mac_dir:file { create getattr open write unlink };
+
+# tad, credmgrd, thermanager and sensors also ask for dac_override (sensors: dac_read_search too).
+# Not grantable (dac_override_allowed is a fixed platform list); the files they need are
+# owned/chmodded for them in the rc files, so the requests are probes, not needs.
+')

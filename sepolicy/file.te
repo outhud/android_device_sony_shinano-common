@@ -1,29 +1,45 @@
 # Bluetooth
 type brcm_uim, domain;
-type brcm_uim_exec, exec_type, file_type;
+type brcm_uim_exec, exec_type, file_type, vendor_file_type;
 
 # Credential manager
 type credmgrd, domain;
-type credmgrd_exec, exec_type, file_type;
+type credmgrd_exec, exec_type, file_type, vendor_file_type;
 type credmgrd_data_file, file_type, data_file_type, core_data_file_type;
 type credmgrd_socket, file_type;
 type credmgrd_firmware, file_type;
+type shinano_credential_seed, file_type, data_file_type, core_data_file_type;
 
 # Modem
 type mlog_qmi, domain;
-type mlog_qmi_exec, exec_type, file_type;
+type mlog_qmi_exec, exec_type, file_type, vendor_file_type;
 
 # SCD
 type scd, domain;
-type scd_exec, exec_type, file_type;
+type scd_exec, exec_type, file_type, vendor_file_type;
 type scd_data_file, file_type, data_file_type, core_data_file_type;
 
 # SCT
 type sct, domain;
-type sct_exec, exec_type, file_type;
+type sct_exec, exec_type, file_type, vendor_file_type;
 
 # Trim Area
 type tad, domain;
 type tad_socket, file_type;
 type ta_data_file, file_type;
-type tad_exec, exec_type, file_type;
+type tad_exec, exec_type, file_type, vendor_file_type;
+
+type shinano_bt_config, system_file_type, file_type;
+type shinano_acdb, system_file_type, file_type;
+type shinano_gnss_config, system_file_type, file_type;
+type shinano_sensor_config, system_file_type, file_type;
+type shinano_xtables_lock, system_file_type, file_type;
+type shinano_tc_exec, system_file_type, file_type, exec_type;
+type shinano_mac_dir, file_type, data_file_type, core_data_file_type;
+type shinano_mac_file, file_type, data_file_type, core_data_file_type;
+type sysfs_shinano_flash_mode, fs_type, sysfs_type;
+type proc_shinano_swappiness, fs_type, proc_type;
+
+# init.qcom.power.rc tunes the dentry cache.
+type proc_shinano_vfs_cache_pressure, fs_type, proc_type;
+type proc_shinano_min_free_kbytes, fs_type, proc_type;

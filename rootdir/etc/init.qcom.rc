@@ -187,13 +187,7 @@ on boot
     chown system system /sys/kernel/ipv4/tcp_delack_seg
     chown system system /sys/kernel/ipv4/tcp_use_userconfig
 
-    # Define TCP delayed ack settings for WiFi & LTE
-    setprop net.tcp.delack.default     1
-    setprop net.tcp.delack.wifi        20
-    setprop net.tcp.delack.lte         8
-    setprop net.tcp.usercfg.default    0
-    setprop net.tcp.usercfg.wifi       1
-    setprop net.tcp.usercfg.lte        1
+    # net.tcp.delack.* / net.tcp.usercfg.* were read by the CAF ConnectivityService only; dropped
 
     # Assign TCP buffer thresholds to be ceiling value of technology maximums
     # Increased technology maximums should be reflected here.
@@ -278,13 +272,6 @@ on post-fs
 on post-fs-data
     # Enable ZRAM early during boot to prevent OOM panic with Android 14
     swapon_all /vendor/etc/fstab.qcom
-    # Observe dnsmasq.leases file for dhcp information of soft ap.
-    chown dhcp dhcp /data/misc/dhcp
-
-    mkdir /data/misc/bluetooth 0770 bluetooth bluetooth
-
-    mkdir /data/tombstones 0755 system system
-    mkdir /data/tombstones/vendor 0755 system system
     mkdir /data/pc 0700 radio radio
 
     # Create directory used by audio subsystem
@@ -304,6 +291,10 @@ on post-fs-data
     # QCOM Sensors
     mkdir /data/system/sensors 0775 system system
     mkdir /data/misc/sensors 0775 system system
+    # sensors.qcom (root) chowns debug/ to nobody, then realpath()s into it. Without dac_read_search
+    # (not grantable) a 0700 directory breaks sensor1_init in enforcing: keep it searchable.
+    mkdir /data/misc/sensors/debug 0755 root root
+    chmod 0755 /data/misc/sensors/debug
     write /data/system/sensors/settings 1
     chmod 664 /data/system/sensors/settings
     chown system /data/system/sensors/settings
@@ -339,8 +330,7 @@ on post-fs-data
     mkdir /data/audio 0770 media audio
     mkdir /data/mediaserver 0775 audioserver audioserver
 
-    # Enable Power save functionality for modem
-    setprop persist.radio.add_power_save 1
+    # Modem power save: persist.radio.add_power_save=1 comes from radio.mk (vendor build.prop)
 
     chown system /dev/block/platform/msm_sdcc.1/by-name
 
@@ -370,12 +360,9 @@ on post-fs-data
 on property:sys.boot_completed=1
     # ZRAM is now enabled in post-fs-data
 
-on property:bluetooth.isEnabled=true
-#    start btwlancoex
-    write /sys/class/bluetooth/hci0/idle_timeout 7000
+# bluetooth.isEnabled trigger moved to /system/etc/init/init.shinano.system.rc
 
-on property:apexd.status=ready
-    mount none /system/etc/swcodec/ld.config.txt /apex/com.android.media.swcodec/etc/ld.config.txt bind
+# apexd.status trigger moved to /system/etc/init/init.shinano.system.rc (not readable by vendor_init)
 
 # QMUX must be in multiple groups to support external process connections
 service qmuxd /vendor/bin/qmuxd

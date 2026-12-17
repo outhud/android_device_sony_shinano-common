@@ -1,7 +1,7 @@
 init_daemon_domain(brcm_uim)
 
-allow brcm_uim bluetooth_data_file:dir search;
-allow brcm_uim bluetooth_data_file:file r_file_perms;
+ifdef(`z3_policy', `allow brcm_uim vendor_leo_bt_data_file:dir search;', `allow brcm_uim bluetooth_data_file:dir search;')
+ifdef(`z3_policy', `allow brcm_uim vendor_leo_bt_data_file:file r_file_perms;', `allow brcm_uim bluetooth_data_file:file r_file_perms;')
 allow brcm_uim sysfs_bluetooth_writable:dir search;
 allow brcm_uim sysfs_bluetooth_writable:file rw_file_perms;
 allow brcm_uim serial_device:chr_file rw_file_perms;

@@ -9,3 +9,93 @@ sys.credmgrdready                    u:object_r:credmgrd_prop:s0
 persist.tareset.                     u:object_r:ta_prop:s0
 ro.semc.version.                     u:object_r:ta_prop:s0
 ro.sony.                             u:object_r:ta_prop:s0
+
+# Legacy blob keys cannot be renamed to vendor.*. Keep readers separate.
+ro.rfkilldisabled                           u:object_r:vendor_shinano_bt_prop:s0 exact string
+ro.rfkilldisabled.uim                       u:object_r:vendor_shinano_bt_prop:s0 exact string
+persist.data.df.                            u:object_r:vendor_shinano_data_prop:s0 prefix string
+persist.data.netmgrd.                       u:object_r:vendor_shinano_data_prop:s0 prefix string
+persist.data.dpm.enable                     u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.data.dropssdp                       u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.data.ibfc.enable                    u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.data.iwlan.enable                   u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.data.llf.enable                     u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.data.qmi.adb_logmask                u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.data.tcpackprio.enable              u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.data.wda.enable                     u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.data_netmgrd_mtu                    u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.rmnet.data.enable                   u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.data.dont_use_epc                   u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.data.tcp_rst_drop                   u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.qcril.                              u:object_r:vendor_shinano_qcril_prop:s0 prefix string
+persist.qcril_gstk.disable                  u:object_r:vendor_shinano_qcril_prop:s0 exact string
+persist.qcril_uim_vcc_feature               u:object_r:vendor_shinano_qcril_prop:s0 exact string
+vendor.rild.libargs                         u:object_r:vendor_shinano_qcril_prop:s0 exact string
+ro.qc.sensors.wl_dis                        u:object_r:vendor_shinano_sensors_prop:s0 exact string
+ro.qti.sdk.sensors.gestures                 u:object_r:vendor_shinano_sensors_prop:s0 exact string
+ro.qti.sensors.                             u:object_r:vendor_shinano_sensors_prop:s0 prefix string
+audio_hal.period_size                       u:object_r:vendor_shinano_audio_prop:s0 exact string
+audio.offload.buffer.size.kb                u:object_r:vendor_shinano_audio_prop:s0 exact string
+audio.offload.gapless.enabled               u:object_r:vendor_shinano_audio_prop:s0 exact string
+audio.offload.pcm.buffer.size               u:object_r:vendor_shinano_audio_prop:s0 exact string
+audio.use.hdmi.sink.cap                     u:object_r:vendor_shinano_audio_prop:s0 exact string
+persist.aanc.enable                         u:object_r:vendor_shinano_audio_prop:s0 exact string
+persist.headset.anc.type                    u:object_r:vendor_shinano_audio_prop:s0 exact string
+persist.speaker.prot.enable                 u:object_r:vendor_shinano_audio_prop:s0 exact string
+ro.audio.ring_stereo_speaker                u:object_r:vendor_shinano_audio_prop:s0 exact string
+ro.qc.sdk.audio.                            u:object_r:vendor_shinano_audio_prop:s0 prefix string
+ro.qc.sdk.camera.facialproc                 u:object_r:vendor_shinano_camera_prop:s0 exact string
+ro.qc.sdk.gestures.camera                   u:object_r:vendor_shinano_camera_prop:s0 exact string
+ro.lean                                     u:object_r:vendor_shinano_gnss_prop:s0 exact string
+sys.qca1530                                 u:object_r:vendor_shinano_gnss_prop:s0 exact string
+ro.gps.agps_provider                        u:object_r:vendor_shinano_gnss_prop:s0 exact string
+persist.gps.qc_nlp_in_use                   u:object_r:vendor_shinano_gnss_prop:s0 exact string
+persist.hwc.                                u:object_r:vendor_shinano_display_prop:s0 prefix string
+persist.metadata_dynfps.disable             u:object_r:vendor_shinano_display_prop:s0 exact string
+ro.qcom.ad                                  u:object_r:vendor_shinano_display_prop:s0 exact string
+persist.sys.actionsafe.height               u:object_r:vendor_shinano_display_prop:s0 exact string
+persist.sys.actionsafe.width                u:object_r:vendor_shinano_display_prop:s0 exact string
+persist.sys.wfd.virtual                     u:object_r:vendor_shinano_display_prop:s0 exact string
+sys.hwc.mdp_downscale_enabled               u:object_r:vendor_shinano_display_prop:s0 exact string
+vendor.display.vds_allow_hwc                u:object_r:vendor_shinano_sf_prop:s0 exact string
+ro.vendor.extension_library                 u:object_r:vendor_shinano_sf_prop:s0 exact string
+persist.vidc.dec.conceal_color              u:object_r:vendor_shinano_vidc_prop:s0 exact string
+ro.usb.pid_suffix                           u:object_r:vendor_shinano_boot_prop:s0 exact string
+ro.data.large_tcp_window_size               u:object_r:vendor_shinano_boot_prop:s0 exact string
+ro.semc.product.model                       u:object_r:ta_prop:s0 exact string
+persist.audio.fluence.                      u:object_r:vendor_shinano_audio_prop:s0 prefix string
+persist.debug.sensors.hal                   u:object_r:vendor_shinano_sensors_prop:s0 exact string
+persist.radio.sglte_csfb                    u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.radio.poweron_opt                   u:object_r:vendor_shinano_data_prop:s0 exact string
+
+# B4 enforcing probe: legacy keys read or set by vendor blobs
+audio.offload.pcm.16bit.enable              u:object_r:vendor_shinano_audio_prop:s0 exact string
+audio.offload.pcm.24bit.enable              u:object_r:vendor_shinano_audio_prop:s0 exact string
+ro.graphics.memory                          u:object_r:vendor_shinano_gfx_prop:s0 exact string
+persist.data.target                         u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.data.netmgr.                        u:object_r:vendor_shinano_data_prop:s0 prefix string
+persist.data.dont_use_npflag                u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.net.logmask                         u:object_r:vendor_shinano_data_prop:s0 exact string
+persist.env.spec                            u:object_r:vendor_shinano_data_prop:s0 exact string
+sys.listeners.registered                    u:object_r:vendor_shinano_tee_prop:s0 exact string
+init.taimport.ready                         u:object_r:vendor_shinano_boot_prop:s0 exact string
+persist.radio.add_power_save                u:object_r:vendor_shinano_qcril_prop:s0 exact string
+persist.audio.dualmic.config                u:object_r:vendor_shinano_audio_prop:s0 exact string
+ril.subscription.types                      u:object_r:vendor_shinano_qcril_prop:s0 exact string
+sys.keymaster.loaded                        u:object_r:vendor_shinano_tee_prop:s0 exact string
+
+# Legacy un-prefixed keys set from the system and vendor build.prop and read by the
+# OMX codecs (mediacodec), rild and system processes. Unlabelled they are default_prop,
+# which vendor domains may not read in enforcing.
+av.streaming.offload.enable         u:object_r:vendor_shinano_legacy_prop:s0
+media.aac_51_output_enabled         u:object_r:vendor_shinano_legacy_prop:s0
+media.stagefright.legacyencoder     u:object_r:vendor_shinano_legacy_prop:s0
+media.stagefright.less-secure       u:object_r:vendor_shinano_legacy_prop:s0
+media.stagefright.record-yuv        u:object_r:vendor_shinano_legacy_prop:s0
+qcom.hw.aac.encoder                 u:object_r:vendor_shinano_legacy_prop:s0
+rild.libargs                        u:object_r:vendor_shinano_legacy_prop:s0
+rild.libpath                        u:object_r:vendor_shinano_legacy_prop:s0
+vidc.                               u:object_r:vendor_shinano_legacy_prop:s0
+libcameralight.                     u:object_r:vendor_shinano_legacy_prop:s0
+ril1.                               u:object_r:vendor_shinano_legacy_prop:s0
+persist.fci                         u:object_r:vendor_shinano_legacy_prop:s0

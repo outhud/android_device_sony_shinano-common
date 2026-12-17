@@ -10,12 +10,13 @@ allow credmgrd tad_socket:sock_file rw_file_perms;
 allow credmgrd tee_device:chr_file rw_file_perms;
 allow credmgrd vendor_toolbox_exec:file rx_file_perms;
 
-allow credmgrd cache_file:dir create_dir_perms;
-allow credmgrd cache_file:file create_file_perms;
+# The stock first-boot loader consumes this one seed from /cache.
+type_transition credmgrd cache_file:file shinano_credential_seed "CredentialManagerData";
+allow credmgrd cache_file:dir { search write add_name remove_name };
+allow credmgrd shinano_credential_seed:file { create open read write getattr setattr unlink };
 
-# Needed to create /data/credmgr
-allow credmgrd system_data_root_file:dir { create_dir_perms relabelfrom };
-allow credmgrd credmgrd_data_file:dir { create_dir_perms relabelto };
+# init owns /data and creates the labelled credential directory.
+allow credmgrd credmgrd_data_file:dir rw_dir_perms;
 allow credmgrd credmgrd_data_file:file create_file_perms;
 
 # Allow suntrold.sh to start suntrold

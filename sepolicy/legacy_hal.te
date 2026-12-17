@@ -1,0 +1,68 @@
+# The legacy HALs use libui and libhardware to look up IAllocator.
+hal_client_domain(hal_camera_default, hal_graphics_allocator)
+hal_client_domain(hal_graphics_composer_default, hal_graphics_allocator)
+
+allow { brcm_uim hal_bluetooth_default } shinano_bt_config:file r_file_perms;
+allow hal_gnss_default shinano_gnss_config:file r_file_perms;
+allow sensors shinano_sensor_config:file r_file_perms;
+allow hal_audio_default shinano_acdb:file r_file_perms;
+unix_socket_connect(hal_audio_default, tad, tad)
+
+# HAL1 loads the calibration DB and uses the Sony credential and ISP sockets.
+allow hal_camera_default camera_data_file:file { getattr open read write };
+unix_socket_connect(hal_camera_default, credmgrd, credmgrd)
+allow hal_camera_default mm-qcamerad:unix_stream_socket connectto;
+allow hal_camera_default sysfs_shinano_flash_mode:file { open read write getattr };
+allow vendor_init sysfs_shinano_flash_mode:file setattr;
+
+# QCRIL still creates qcril.db, its journal and ICCID files under /data/misc/radio.
+allow rild system_data_file:dir getattr;
+allow rild radio_core_data_file:dir rw_dir_perms;
+allow rild radio_core_data_file:file { create open read write getattr lock ioctl unlink };
+allow netmgrd shinano_tc_exec:file rx_file_perms;
+allow { netmgrd netd dumpstate } shinano_xtables_lock:file { getattr open read lock };
+
+# Legacy boot script tuning.
+allow vendor_init { proc_shinano_swappiness proc_dirty_ratio proc_extra_free_kbytes }:file { open write };
+
+ifdef(`z3_policy', `
+# This device predates /data/vendor. These services still have hardcoded
+# paths under /data/misc, /data/system and the Sony provisioning directories.
+# Keep the separate per-service file types and grants.
+typeattribute vendor_init data_between_core_and_vendor_violators;
+typeattribute tad data_between_core_and_vendor_violators;
+typeattribute scd data_between_core_and_vendor_violators;
+typeattribute credmgrd data_between_core_and_vendor_violators;
+typeattribute rild data_between_core_and_vendor_violators;
+typeattribute hal_camera_default data_between_core_and_vendor_violators;
+typeattribute mm-qcamerad data_between_core_and_vendor_violators;
+typeattribute hal_audio_default data_between_core_and_vendor_violators;
+typeattribute sensors data_between_core_and_vendor_violators;
+typeattribute hal_nfc_default data_between_core_and_vendor_violators;
+typeattribute hal_gnss_default data_between_core_and_vendor_violators;
+typeattribute mpdecision data_between_core_and_vendor_violators;
+typeattribute hal_power_default data_between_core_and_vendor_violators;
+
+# Existing vendor rc creates these directories before the daemons start.
+allow vendor_init { sensors_data_file mpctl_data_file mpctl_socket location_data_file data_qsee_file }:dir create_dir_perms;
+
+# Legacy /system/etc paths and tc. Only grant the named files above.
+typeattribute hal_audio_default vendor_executes_system_violators;
+typeattribute hal_bluetooth_default vendor_executes_system_violators;
+typeattribute brcm_uim vendor_executes_system_violators;
+typeattribute hal_gnss_default vendor_executes_system_violators;
+typeattribute sensors vendor_executes_system_violators;
+typeattribute netmgrd vendor_executes_system_violators;
+
+allow hal_gnss_default location_data_file:dir rw_dir_perms;
+allow hal_gnss_default location_data_file:file create_file_perms;
+allow hal_gnss_default location_data_file:sock_file { create unlink };
+allow hal_gnss_default location_socket:dir rw_dir_perms;
+allow hal_gnss_default location_socket:sock_file create_file_perms;
+
+# The /firmware mount has fs_type. Copies on ext4 need partition types.
+type leo_system_firmware, file_type, system_file_type;
+type vendor_firmware_file, file_type, vendor_file_type;
+r_dir_file(kernel, vendor_firmware_file)
+r_dir_file(kernel, leo_system_firmware)
+')

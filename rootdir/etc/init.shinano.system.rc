@@ -1,0 +1,16 @@
+# Triggers on system properties (apexd.status, init.svc.*, bluetooth.isEnabled).
+# vendor_init cannot read these, so in enforcing init drops such actions from
+# /vendor rc files ("unexported property trigger"). Installed on /system,
+# where init runs the actions itself.
+
+on property:apexd.status=ready
+    mount none /system/etc/swcodec/ld.config.txt /apex/com.android.media.swcodec/etc/ld.config.txt bind
+
+on property:init.svc.media=restarting
+    restart qcamerasvr
+
+on property:init.svc.servicemanager=restarting
+    restart qcamerasvr
+
+on property:bluetooth.isEnabled=true
+    write /sys/class/bluetooth/hci0/idle_timeout 7000

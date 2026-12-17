@@ -1,5 +1,25 @@
 # Credential Manager
-type credmgrd_prop, property_type;
+vendor_restricted_prop(credmgrd_prop)
 
 # Trim Area
-type ta_prop, property_type;
+vendor_restricted_prop(ta_prop)
+
+# Legacy blob keys cannot be renamed to vendor.*. Keep readers separate.
+vendor_internal_prop(vendor_shinano_bt_prop)
+vendor_internal_prop(vendor_shinano_data_prop)
+vendor_internal_prop(vendor_shinano_qcril_prop)
+vendor_internal_prop(vendor_shinano_sensors_prop)
+vendor_internal_prop(vendor_shinano_audio_prop)
+vendor_internal_prop(vendor_shinano_camera_prop)
+vendor_internal_prop(vendor_shinano_gnss_prop)
+vendor_internal_prop(vendor_shinano_display_prop)
+vendor_restricted_prop(vendor_shinano_sf_prop)
+vendor_internal_prop(vendor_shinano_vidc_prop)
+vendor_internal_prop(vendor_shinano_boot_prop)
+
+# qseecomd announces its listeners with a legacy key.
+vendor_internal_prop(vendor_shinano_tee_prop)
+
+# Read by graphics clients everywhere (gralloc in-process), set by nobody: one readable label.
+vendor_restricted_prop(vendor_shinano_gfx_prop)
+vendor_restricted_prop(vendor_shinano_legacy_prop)

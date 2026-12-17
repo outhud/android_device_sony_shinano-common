@@ -1,6 +1,6 @@
 #!/vendor/bin/sh
 CREDFOLDER=/data/credmgr
-LOG=/cache/credmgr.log
+LOG=$CREDFOLDER/credmgr.log
 
 # start new log file
 echo -e "\n*********************************\n$(date) - $0 started" > $LOG
@@ -25,21 +25,7 @@ find $CREDFOLDER -group system -type f -name "credmgr.db" >> $LOG
 
 
 if [ "x$CREDMGRCNT" == "x0" ]; then
-	# If /data/credmgr exist remove it
-	echo "CREDINIT: Dont match"
-	if [ -d "$CREDFOLDER" ]; then
-		echo "CREDINIT: Drop old credmgrdata"
-		mv -vf $CREDFOLDER ${CREDFOLDER}.$(date +"%Y-%m-%d")  >> $LOG 2>&1
-	fi
-	# Put binary into /cache
-	mkdir $CREDFOLDER >> $LOG 2>&1
-	F_ERR $? "mkdir $CREDFOLDER"
-	# Set perms on folder
-	chown system:system $CREDFOLDER >> $LOG 2>&1
-	F_ERR $? "chown $CREDFOLDER"
-	chmod 770 $CREDFOLDER >> $LOG 2>&1
-	F_ERR $? "chmod 770"
-	chcon u:object_r:credmgrd_data_file:s0 $CREDFOLDER >> $LOG 2>&1 || true
+	# init created and labelled the folder. Never rename a directory under /data here.
 	echo "CREDINIT: cp initial file" >> $LOG 2>&1
 	cp -v /vendor/CredentialManagerData /cache/CredentialManagerData >> $LOG 2>&1
 	F_ERR $? "copy CredentialManagerData"

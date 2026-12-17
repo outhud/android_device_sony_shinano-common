@@ -46,8 +46,15 @@ on post-fs-data
 
     # Change to socket location on libkeyctrl/suntory for /data encryption
     # Create suntory data directory
-    mkdir /dev/socket/suntory 0755 system system
-    mkdir /data/suntory 0755 system system
+    # suntrold runs as root and creates its socket and key files here. Root may not bypass
+    # DAC in enforcing (dac_override is not grantable), so root owns them; system keeps access.
+    mkdir /dev/socket/suntory 0775 root system
+    chown root system /dev/socket/suntory
+    chmod 0775 /dev/socket/suntory
+    mkdir /data/suntory 0775 root system
+    chown root system /data/suntory
+    chmod 0775 /data/suntory
+    mkdir /data/credmgr 0770 system system
 
 on post-fs-data
     # SONY: Start early TA-users
@@ -104,7 +111,8 @@ service credmgrd /vendor/bin/credmgrd
 service suntrold-sh /vendor/bin/suntrold.sh
     class main
     user root
-    group root system camera
+    # drmrpc: /dev/qseecom is system:drmrpc 0660
+    group root system camera drmrpc
 
 # Secure Config Transfer service
 service sct_service /vendor/bin/sct_service
@@ -127,11 +135,7 @@ service qcamerasvr /vendor/bin/mm-qcamera-daemon
     user camera
     group camera media system inet input graphics
 
-on property:init.svc.media=restarting
-    restart qcamerasvr
-
-on property:init.svc.servicemanager=restarting
-    restart qcamerasvr
+# init.svc.media/servicemanager triggers moved to /system/etc/init/init.shinano.system.rc
 
 # SONY: TrimArea Daemon
 # Last 2 args: start block(blk size 128k), number of blocks(partitionsize(kb)/128(kb))

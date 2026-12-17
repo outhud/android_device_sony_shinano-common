@@ -34,18 +34,10 @@ index 20dc06c99..a3856bee5 100644
      return cfg_state == CONFIG_SET;
  }
 diff --git a/core/jni/com_android_internal_os_Zygote.cpp b/core/jni/com_android_internal_os_Zygote.cpp
-index 15a7ee4a0..a876dabdc 100644
+index 15a7ee4a0..c522e8fa4 100644
 --- a/core/jni/com_android_internal_os_Zygote.cpp
 +++ b/core/jni/com_android_internal_os_Zygote.cpp
-@@ -50,6 +50,7 @@
- #include <processgroup/sched_policy.h>
- #include <seccomp_policy.h>
- #include <selinux/android.h>
-+#include <selinux/selinux.h>
- #include <signal.h>
- #include <stats_socket.h>
- #include <stdio.h>
-@@ -1985,10 +1986,8 @@ static void SpecializeCommon(JNIEnv* env, uid_t uid, gid_t gid, jintArray gids,
+@@ -1985,10 +1985,8 @@ static void SpecializeCommon(JNIEnv* env, uid_t uid, gid_t gid, jintArray gids,
      if (getuid() == 0) {
          const int rc = createProcessGroup(uid, getpid());
          if (rc != 0) {
@@ -58,48 +50,6 @@ index 15a7ee4a0..a876dabdc 100644
          }
  
          if (is_system_server) {
-@@ -2172,8 +2171,13 @@ static void SpecializeCommon(JNIEnv* env, uid_t uid, gid_t gid, jintArray gids,
-     const char* se_info_ptr = se_info.has_value() ? se_info.value().c_str() : nullptr;
- 
-     if (selinux_android_setcontext(uid, is_system_server, se_info_ptr, nice_name_ptr) == -1) {
--        fail_fn(CREATE_ERROR("selinux_android_setcontext(%d, %d, \"%s\", \"%s\") failed", uid,
--                             is_system_server, se_info_ptr, nice_name_ptr));
-+        if (security_getenforce() > 0) {
-+            fail_fn(CREATE_ERROR("selinux_android_setcontext(%d, %d, \"%s\", \"%s\") failed", uid,
-+                                 is_system_server, se_info_ptr, nice_name_ptr));
-+        } else {
-+            ALOGW("selinux_android_setcontext(%d, %d, \"%s\", \"%s\") failed, ignoring in permissive mode",
-+                  uid, is_system_server, se_info_ptr, nice_name_ptr);
-+        }
-     }
- 
-     if ((runtime_flags & RuntimeFlags::AUDIT_OUTGOING_TRANSACTIONS) != 0) {
-@@ -2204,7 +2208,12 @@ static void SpecializeCommon(JNIEnv* env, uid_t uid, gid_t gid, jintArray gids,
-         // TODO(b/117874058): Remove hardcoded label here.
-         static const char* kSystemServerLabel = "u:r:system_server:s0";
-         if (selinux_android_setcon(kSystemServerLabel) != 0) {
--            fail_fn(CREATE_ERROR("selinux_android_setcon(%s)", kSystemServerLabel));
-+            if (security_getenforce() > 0) {
-+                fail_fn(CREATE_ERROR("selinux_android_setcon(%s)", kSystemServerLabel));
-+            } else {
-+                ALOGW("selinux_android_setcon(%s) failed, ignoring in permissive mode",
-+                      kSystemServerLabel);
-+            }
-         }
-     }
- 
-diff --git a/core/jni/fd_utils.cpp b/core/jni/fd_utils.cpp
-index f00813c49..717f4baae 100644
---- a/core/jni/fd_utils.cpp
-+++ b/core/jni/fd_utils.cpp
-@@ -49,6 +49,7 @@ static const char* kPathAllowlist[] = {
-         "/dev/dri/renderD129", // Fixes b/31172436
-         "/dev/stune/foreground/tasks",
-         "/dev/blkio/tasks",
-+        "/cache/init.log",
-         "/metadata/aconfig/maps/system.package.map",
-         "/metadata/aconfig/maps/system.flag.map",
-         "/metadata/aconfig/boot/system.val"
 diff --git a/core/res/AndroidManifest.xml b/core/res/AndroidManifest.xml
 index 721e53088..edb840d1b 100644
 --- a/core/res/AndroidManifest.xml

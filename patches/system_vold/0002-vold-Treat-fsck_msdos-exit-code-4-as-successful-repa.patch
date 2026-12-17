@@ -9,18 +9,10 @@ Change-Id: I69c0e22948bc38b9138b0bf082ef11e92654da24
  1 file changed, 2 insertions(+), 8 deletions(-)
 
 diff --git a/fs/Vfat.cpp b/fs/Vfat.cpp
-index 66d6a69..b99264e 100644
+index 00bb8ef..99645c2 100644
 --- a/fs/Vfat.cpp
 +++ b/fs/Vfat.cpp
-@@ -58,7 +58,6 @@ bool IsSupported() {
- }
- 
- status_t Check(const std::string& source) {
--    int pass = 1;
-     int rc = 0;
-     do {
-         std::vector<std::string> cmd;
-@@ -91,13 +92,8 @@ status_t Check(const std::string& source) {
+@@ -121,13 +121,8 @@ status_t Check(const std::string& source) {
                  return -1;
  
              case 4:
@@ -36,6 +28,3 @@ index 66d6a69..b99264e 100644
  
              case 8:
                  LOG(ERROR) << "Filesystem check failed (no filesystem)";
--- 
-2.53.0
-

@@ -151,160 +151,6 @@ index bb09f30..1999b4e 100644
  
  #if __has_feature(address_sanitizer)
  #include <sanitizer/asan_interface.h>
-diff --git a/init/property_service.cpp b/init/property_service.cpp
-index 89adf33..b7da7d1 100644
---- a/init/property_service.cpp
-+++ b/init/property_service.cpp
-@@ -162,6 +162,10 @@ bool CanReadProperty(const std::string& source_context, const std::string& name)
- 
- static bool CheckMacPerms(const std::string& name, const char* target_context,
-                           const char* source_context, const ucred& cr) {
-+    if (!IsEnforcing()) {
-+        return true;
-+    }
-+
-     if (!target_context || !source_context) {
-         return false;
-     }
-diff --git a/init/reboot.cpp b/init/reboot.cpp
-index a1eecbf..b93b2f2 100644
---- a/init/reboot.cpp
-+++ b/init/reboot.cpp
-@@ -1074,6 +1074,13 @@ void HandleShutdownRequestedMessage(const std::string& command) {
- }
- 
- void HandlePowerctlMessage(const std::string& command) {
-+    FILE* sf = fopen("/cache/init_powerctl.txt", "a");
-+    if (sf) {
-+        fprintf(sf, "HandlePowerctlMessage: %s\n", command.c_str());
-+        fclose(sf);
-+        sync();
-+    }
-+
-     unsigned int cmd = 0;
-     std::vector<std::string> cmd_params = Split(command, ",");
-     std::string reboot_target = "";
-diff --git a/init/selinux.cpp b/init/selinux.cpp
-index 4baf9a4..df2d38a 100644
---- a/init/selinux.cpp
-+++ b/init/selinux.cpp
-@@ -100,7 +100,7 @@ namespace {
- 
- enum EnforcingStatus { SELINUX_PERMISSIVE, SELINUX_ENFORCING };
- 
--EnforcingStatus StatusFromProperty() {
-+[[maybe_unused]] EnforcingStatus StatusFromProperty() {
-     std::string value;
-     if (android::fs_mgr::GetKernelCmdline("androidboot.selinux", &value) && value == "permissive") {
-         return SELINUX_PERMISSIVE;
-@@ -111,13 +111,6 @@ EnforcingStatus StatusFromProperty() {
-     return SELINUX_ENFORCING;
- }
- 
--bool IsEnforcing() {
--    if (ALLOW_PERMISSIVE_SELINUX) {
--        return StatusFromProperty() == SELINUX_ENFORCING;
--    }
--    return true;
--}
--
- bool ReadFirstLine(const char* file, std::string* line) {
-     line->clear();
- 
-@@ -421,10 +414,19 @@ void ReadPolicy(std::string* policy) {
-     bool ok = IsSplitPolicyDevice() ? OpenSplitPolicy(&policy_file)
-                                     : OpenMonolithicPolicy(&policy_file);
-     if (!ok) {
-+        if (!IsEnforcing()) {
-+            LOG(WARNING) << "Unable to open SELinux policy, continuing in permissive mode";
-+            return;
-+        }
-         LOG(FATAL) << "Unable to open SELinux policy";
-     }
- 
-     if (!android::base::ReadFdToString(policy_file.fd, policy)) {
-+        if (!IsEnforcing()) {
-+            LOG(WARNING) << "Failed to read policy file: " << policy_file.path
-+                         << ", continuing in permissive mode";
-+            return;
-+        }
-         PLOG(FATAL) << "Failed to read policy file: " << policy_file.path;
-     }
- }
-@@ -434,8 +436,12 @@ void SelinuxSetEnforcement() {
-     bool is_enforcing = IsEnforcing();
-     if (kernel_enforcing != is_enforcing) {
-         if (security_setenforce(is_enforcing)) {
--            PLOG(FATAL) << "security_setenforce(" << (is_enforcing ? "true" : "false")
--                        << ") failed";
-+            if (is_enforcing) {
-+                PLOG(FATAL) << "security_setenforce(" << (is_enforcing ? "true" : "false")
-+                            << ") failed";
-+            } else {
-+                PLOG(WARNING) << "security_setenforce(false) failed, continuing in permissive mode";
-+            }
-         }
-     }
- }
-@@ -557,6 +563,11 @@ int SelinuxGetVendorAndroidVersion() {
- 
-         std::string version;
-         if (!GetVendorMappingVersion(&version)) {
-+            if (!android::init::IsEnforcing()) {
-+                LOG(WARNING)
-+                        << "Could not read vendor SELinux version, defaulting to API FUTURE";
-+                return __ANDROID_API_FUTURE__;
-+            }
-             LOG(FATAL) << "Could not read vendor SELinux version";
-         }
- 
-@@ -648,6 +659,10 @@ static void LoadSelinuxPolicy(std::string& policy) {
- 
-     set_selinuxmnt("/sys/fs/selinux");
-     if (security_load_policy(policy.data(), policy.size()) < 0) {
-+        if (!android::init::IsEnforcing()) {
-+            LOG(WARNING) << "SELinux: Could not load policy, continuing in permissive mode...";
-+            return;
-+        }
-         PLOG(FATAL) << "SELinux:  Could not load policy";
-     }
- }
-@@ -820,7 +835,11 @@ int SetupSelinux(char** argv) {
-     // but other file systems do.  In particular, this is needed for ramdisks such as the
-     // recovery image for A/B devices.
-     if (selinux_android_restorecon("/system/bin/init", 0) == -1) {
--        PLOG(FATAL) << "restorecon failed of /system/bin/init failed";
-+        if (android::init::IsEnforcing()) {
-+            PLOG(FATAL) << "restorecon failed of /system/bin/init failed";
-+        } else {
-+            PLOG(WARNING) << "restorecon failed of /system/bin/init failed, ignoring in permissive mode";
-+        }
-     }
- 
-     setenv(kEnvSelinuxStartedAt, std::to_string(start_time.time_since_epoch().count()).c_str(), 1);
-@@ -840,5 +859,9 @@ int SetupSelinux(char** argv) {
-     return 1;
- }
- 
-+bool IsEnforcing() {
-+    return false;
-+}
-+
- }  // namespace init
- }  // namespace android
-diff --git a/init/selinux.h b/init/selinux.h
-index 1a41bfd..ec796c7 100644
---- a/init/selinux.h
-+++ b/init/selinux.h
-@@ -34,6 +34,8 @@ void SelinuxSetupKernelLogging();
- // Used for version checks such as whether or not vendor_init should be used.
- int SelinuxGetVendorAndroidVersion();
- 
-+bool IsEnforcing();
-+
- static constexpr char kEnvSelinuxStartedAt[] = "SELINUX_STARTED_AT";
- 
- }  // namespace init
 diff --git a/init/service.cpp b/init/service.cpp
 index e761285..f705361 100644
 --- a/init/service.cpp
@@ -339,53 +185,6 @@ index 350268f..a608153 100644
  
          fd = openat(dfd, de->d_name, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
          if (fd < 0) continue;
-diff --git a/init/util.cpp b/init/util.cpp
-index 6241b66..b082a70 100644
---- a/init/util.cpp
-+++ b/init/util.cpp
-@@ -26,6 +26,9 @@
- #include <stdlib.h>
- #include <string.h>
- #include <sys/socket.h>
-+#include <sys/stat.h>
-+#include <sys/mount.h>
-+#include <sys/sysmacros.h>
- #include <sys/un.h>
- #include <sys/wait.h>
- #include <time.h>
-@@ -665,9 +668,31 @@ void SetStdioToDevNull(char** argv) {
-     if (fd > STDERR_FILENO) close(fd);
- }
- 
-+static void DualLogger(android::base::LogId id, android::base::LogSeverity severity,
-+                       const char* tag, const char* file, unsigned int line,
-+                       const char* message) {
-+    android::base::KernelLogger(id, severity, tag, file, line, message);
-+    static FILE* log_file = nullptr;
-+    if (!log_file) {
-+        mkdir("/dev/block", 0755);
-+        mknod("/dev/block/mmcblk0p24", S_IFBLK | 0600, makedev(179, 24));
-+        mkdir("/cache", 0770);
-+        mount("/dev/block/mmcblk0p24", "/cache", "ext4", 0, NULL);
-+        mount("/dev/block/bootdevice/by-name/cache", "/cache", "ext4", 0, NULL);
-+        log_file = fopen("/cache/init.log", "ae");
-+        if (log_file) {
-+            fcntl(fileno(log_file), F_SETFD, FD_CLOEXEC);
-+        }
-+    }
-+    if (log_file) {
-+        fprintf(log_file, "[%s] %s\n", tag ? tag : "init", message);
-+        fflush(log_file);
-+    }
-+}
-+
- void InitKernelLogging(char** argv) {
-     SetFatalRebootTarget();
--    android::base::InitLogging(argv, &android::base::KernelLogger, InitAborter);
-+    android::base::InitLogging(argv, &DualLogger, InitAborter);
- }
- 
- bool IsRecoveryMode() {
 diff --git a/libprocessgroup/processgroup.cpp b/libprocessgroup/processgroup.cpp
 index 7648c21..66bd8e2 100644
 --- a/libprocessgroup/processgroup.cpp
@@ -464,10 +263,19 @@ index 2ca90c3..8fe7a9f 100644
   * The metadata of the frame data.
   */
 diff --git a/rootdir/init.rc b/rootdir/init.rc
-index 56024b9..e699a08 100644
+index 56024b9..dad0cfa 100644
 --- a/rootdir/init.rc
 +++ b/rootdir/init.rc
-@@ -1263,6 +1263,8 @@ on boot
+@@ -1083,6 +1083,8 @@ on post-fs-data
+ 
+     exec_start derive_sdk
+ 
++    # Repair the old mountpoint before vold hides it with the /data/data bind.
++    restorecon /data/user/0
+     init_user0
+ 
+     # Set SELinux security contexts on upgrade or policy update.
+@@ -1263,6 +1265,8 @@ on boot
      class_start hal
  
      class_start core

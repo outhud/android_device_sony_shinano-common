@@ -125,14 +125,15 @@ index c4c12d7..57fc3df 100644
      // Create directories
      mkdir("/dev/block", 0755);
      mkdir("/dev/input", 0755);
-@@ -175,11 +172,18 @@ int main(int argc, char** argv)
+@@ -175,11 +172,19 @@ int main(int argc, char** argv)
          init_board.introduce_android();
      }
  
 -    // Rename init ready for boot
 -    if (file_exists("/init.real") && !testBoard)
-+    // Prepare init ready for boot
-+    if (!testBoard)
++    // Prepare init ready for boot (only when the boot ramdisk's /init.real
++    // survived: a recovery boot cleans it and brings its own /init)
++    if (file_exists("/init.real") && !testBoard)
      {
 +        mount("/", "/", NULL, MS_MGC_VAL | MS_REMOUNT, "");
          unlink("/init");

@@ -1,5 +1,17 @@
+diff --git a/libc/SECCOMP_ALLOWLIST_SYSTEM.TXT b/libc/SECCOMP_ALLOWLIST_SYSTEM.TXT
+index 5454411..6f07f03 100644
+--- a/libc/SECCOMP_ALLOWLIST_SYSTEM.TXT
++++ b/libc/SECCOMP_ALLOWLIST_SYSTEM.TXT
+@@ -2,3 +2,7 @@
+ # Note that the resultant policy is applied only to zygote spawned processes.
+ #
+ # This file is processed by a python script named genseccomp.py.
++
++# shinano (Linux 3.4): rename() falls back to renameat when renameat2 is ENOSYS.
++# Apps have it in SECCOMP_ALLOWLIST_APP.TXT; system_server needs it too.
++renameat(int, const char*, int, const char*)  arm,x86
 diff --git a/libc/SYSCALLS.TXT b/libc/SYSCALLS.TXT
-index 226ba70..b69126a 100644
+index 3622ca4..df08518 100644
 --- a/libc/SYSCALLS.TXT
 +++ b/libc/SYSCALLS.TXT
 @@ -168,7 +168,7 @@ linkat(int, const char*, int, const char*, int)  all
@@ -61,6 +73,29 @@ index 89786f7..eac1e1d 100644
  
  int rename(const char* old_path, const char* new_path) {
    return renameat2(AT_FDCWD, old_path, AT_FDCWD, new_path, 0);
+diff --git a/libc/bionic/spawn.cpp b/libc/bionic/spawn.cpp
+index f1b8eb0..cf98b8c 100644
+--- a/libc/bionic/spawn.cpp
++++ b/libc/bionic/spawn.cpp
+@@ -154,7 +154,17 @@ static void ApplyAttrs(short flags, const posix_spawnattr_t* attr) {
+ 
+   if ((flags & POSIX_SPAWN_CLOEXEC_DEFAULT) != 0) {
+     // mark all open fds except stdin/out/err as close-on-exec
+-    if (close_range(3, ~0U, CLOSE_RANGE_CLOEXEC)) _exit(127);
++    if (close_range(3, ~0U, CLOSE_RANGE_CLOEXEC)) {
++      // shinano (Linux 3.4) has no close_range (5.9) or CLOSE_RANGE_CLOEXEC (5.11): mark each fd by hand.
++      if (errno != ENOSYS && errno != EINVAL) _exit(127);
++      struct rlimit rl;
++      if (getrlimit(RLIMIT_NOFILE, &rl) == -1) _exit(127);
++      int max_fd = (rl.rlim_cur == RLIM_INFINITY || rl.rlim_cur > 65536) ? 65536 : static_cast<int>(rl.rlim_cur);
++      for (int fd = 3; fd < max_fd; ++fd) {
++        int fd_flags = fcntl(fd, F_GETFD);
++        if (fd_flags != -1 && (fd_flags & FD_CLOEXEC) == 0) fcntl(fd, F_SETFD, fd_flags | FD_CLOEXEC);
++      }
++    }
+   }
+ }
+ 
 diff --git a/libc/bionic/sys_epoll.cpp b/libc/bionic/sys_epoll.cpp
 index be97818..5015313 100644
 --- a/libc/bionic/sys_epoll.cpp
@@ -86,19 +121,6 @@ index be97818..5015313 100644
  }
  
  int epoll_wait(int fd, struct epoll_event* events, int max_events, int timeout) {
-diff --git a/libc/bionic/system_property_api.cpp b/libc/bionic/system_property_api.cpp
-index ed30fc2..ff2f19e 100644
---- a/libc/bionic/system_property_api.cpp
-+++ b/libc/bionic/system_property_api.cpp
-@@ -56,7 +56,7 @@ int __system_property_set_filename(const char*) {
- __BIONIC_WEAK_FOR_NATIVE_BRIDGE
- int __system_property_area_init() {
-   bool fsetxattr_fail = false;
--  return system_properties.AreaInit(PROP_DIRNAME, &fsetxattr_fail) && !fsetxattr_fail ? 0 : -1;
-+  return system_properties.AreaInit(PROP_DIRNAME, &fsetxattr_fail) ? 0 : -1;
- }
- 
- __BIONIC_WEAK_FOR_NATIVE_BRIDGE
 diff --git a/libc/upstream-openbsd/android/include/arc4random.h b/libc/upstream-openbsd/android/include/arc4random.h
 index 1940398..48026be 100644
 --- a/libc/upstream-openbsd/android/include/arc4random.h

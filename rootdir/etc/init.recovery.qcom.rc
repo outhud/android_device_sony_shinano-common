@@ -1,3 +1,9 @@
+on early-init
+    # Android 16+ init sets sys.usb.configfs=1 in recovery/charger whenever /sys/class/udc
+    # exists. The 3.4 kernel has a UDC but only the legacy android_usb gadget, so adbd
+    # never comes up. Force the legacy path (runs after init's check, before "on fs").
+    setprop sys.usb.configfs 0
+
 on fs
     wait /dev/block/platform/msm_sdcc.1
     symlink /dev/block/platform/msm_sdcc.1 /dev/block/bootdevice

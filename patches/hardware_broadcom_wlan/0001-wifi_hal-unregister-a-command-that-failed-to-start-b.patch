@@ -1,0 +1,125 @@
+From f6a7e0cfa8c309e213ae7ccba08df46eeb6530e9 Mon Sep 17 00:00:00 2001
+From: outhud <outhud@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 08:51:42 +0000
+Subject: [PATCH] wifi_hal: unregister a command that failed to start by
+ pointer
+
+The log handler and the alert handler both use request id 0. On drivers without HAL preInit (bcmdhd on shinano), SetLogHandler::start fails and wifi_unregister_cmd(handle, id) removed the alert handler's entry instead, leaving the freed log handler in info->cmd. wifi_cleanup then called getType() on it and crashed in the CFI check on every HAL stop. Remove the entry that was just added, by pointer, on every start() failure path.
+
+Change-Id: Ib6939597b37d21a2226244595bff74f8b58b1939
+---
+ bcmdhd/wifi_hal/gscan.cpp       | 12 ++++++------
+ bcmdhd/wifi_hal/rtt.cpp         |  2 +-
+ bcmdhd/wifi_hal/wifi_hal.cpp    |  2 +-
+ bcmdhd/wifi_hal/wifi_logger.cpp |  4 ++--
+ 4 files changed, 10 insertions(+), 10 deletions(-)
+
+diff --git a/bcmdhd/wifi_hal/gscan.cpp b/bcmdhd/wifi_hal/gscan.cpp
+index a65e8a4..6916e80 100644
+--- a/bcmdhd/wifi_hal/gscan.cpp
++++ b/bcmdhd/wifi_hal/gscan.cpp
+@@ -700,7 +700,7 @@ wifi_error wifi_start_gscan(
+     }
+     result = (wifi_error)cmd->start();
+     if (result != WIFI_SUCCESS) {
+-        wifi_unregister_cmd(handle, id);
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }
+@@ -746,7 +746,7 @@ wifi_error wifi_enable_full_scan_results(
+     }
+     result = (wifi_error)cmd->start();
+     if (result != WIFI_SUCCESS) {
+-        wifi_unregister_cmd(handle, id);
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }
+@@ -1385,7 +1385,7 @@ wifi_error wifi_set_bssid_hotlist(wifi_request_id id, wifi_interface_handle ifac
+     }
+     result = (wifi_error)cmd->start();
+     if (result != WIFI_SUCCESS) {
+-        wifi_unregister_cmd(handle, id);
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }
+@@ -1617,7 +1617,7 @@ wifi_error wifi_set_significant_change_handler(wifi_request_id id, wifi_interfac
+     }
+     result = (wifi_error)cmd->start();
+     if (result != WIFI_SUCCESS) {
+-        wifi_unregister_cmd(handle, id);
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }
+@@ -1661,7 +1661,7 @@ wifi_error wifi_set_epno_list(wifi_request_id id, wifi_interface_handle iface,
+     }
+     result = (wifi_error)cmd->start();
+     if (result != WIFI_SUCCESS) {
+-        wifi_unregister_cmd(handle, id);
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }
+@@ -2013,7 +2013,7 @@ wifi_error wifi_set_passpoint_list(wifi_request_id id, wifi_interface_handle ifa
+     }
+     result = (wifi_error)cmd->start();
+     if (result != WIFI_SUCCESS) {
+-        wifi_unregister_cmd(handle, id);
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }
+diff --git a/bcmdhd/wifi_hal/rtt.cpp b/bcmdhd/wifi_hal/rtt.cpp
+index c354044..2b944e1 100644
+--- a/bcmdhd/wifi_hal/rtt.cpp
++++ b/bcmdhd/wifi_hal/rtt.cpp
+@@ -1162,7 +1162,7 @@ wifi_error wifi_rtt_range_request_v4(wifi_request_id id, wifi_interface_handle i
+     }
+     result = (wifi_error)cmd->start();
+     if (result != WIFI_SUCCESS) {
+-        wifi_unregister_cmd(handle, id);
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }
+diff --git a/bcmdhd/wifi_hal/wifi_hal.cpp b/bcmdhd/wifi_hal/wifi_hal.cpp
+index 28b0a22..555ab23 100644
+--- a/bcmdhd/wifi_hal/wifi_hal.cpp
++++ b/bcmdhd/wifi_hal/wifi_hal.cpp
+@@ -2024,7 +2024,7 @@ static wifi_error wifi_start_rssi_monitoring(wifi_request_id id, wifi_interface_
+     result = (wifi_error)cmd->start();
+     if (result != WIFI_SUCCESS) {
+         ALOGI("start() is failed %d", id);
+-        wifi_unregister_cmd(handle, id);
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }
+diff --git a/bcmdhd/wifi_hal/wifi_logger.cpp b/bcmdhd/wifi_hal/wifi_logger.cpp
+index 78ba696..515d321 100644
+--- a/bcmdhd/wifi_hal/wifi_logger.cpp
++++ b/bcmdhd/wifi_hal/wifi_logger.cpp
+@@ -1287,7 +1287,7 @@ wifi_error wifi_set_log_handler(wifi_request_id id, wifi_interface_handle iface,
+     }
+     result = (wifi_error)cmd->start();
+     if (result != WIFI_SUCCESS) {
+-        wifi_unregister_cmd(handle, id);
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }
+@@ -2225,7 +2225,7 @@ wifi_error wifi_set_alert_handler(wifi_request_id id, wifi_interface_handle ifac
+     }
+     result = (wifi_error)cmd->start();
+     if (result != WIFI_SUCCESS) {
+-        wifi_unregister_cmd(handle, id);
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }
+-- 
+2.50.1
+

@@ -1,0 +1,82 @@
+From 5843751f548f62c577d4bc14835cb2e396794376 Mon Sep 17 00:00:00 2001
+From: outhud <outhud@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 15:22:32 +0000
+Subject: [PATCH] extract_ramdisk: support XZ-compressed ramdisks
+
+msm8974-common builds its ramdisks with BOARD_RAMDISK_USE_XZ, so the recovery
+image flashed to FOTAKernel has an XZ ramdisk. init_sony only knew gzip and
+legacy LZMA, failed to unpack it, and a recovery boot hung at the Sony logo.
+Decode XZ with the LZMA SDK XzUnpacker that liblzma already provides.
+---
+ extract_ramdisk/extract_ramdisk.cpp | 34 +++++++++++++++++++++++++++++
+ 1 file changed, 34 insertions(+)
+
+diff --git a/extract_ramdisk/extract_ramdisk.cpp b/extract_ramdisk/extract_ramdisk.cpp
+index 4fd1f29..78158a4 100644
+--- a/extract_ramdisk/extract_ramdisk.cpp
++++ b/extract_ramdisk/extract_ramdisk.cpp
+@@ -42,6 +42,10 @@
+ #include "bootimg.h"
+ #include "zlib.h"
+ #include <LzmaLib.h>
++#include <Alloc.h>
++#include <7zCrc.h>
++#include <Xz.h>
++#include <XzCrc64.h>
+ 
+ #define ELF_RAMDISK_LOCATION 2 // Ramdisk is the second file in the image
+ #define EER_DEFAULT_TMP "/tmp" // Scatch folder default location
+@@ -58,6 +62,7 @@
+ // Ramdisk compression header buffers
+ const char gzip_header[] = { 0x1f, 0x8b };
+ const char lzma_header[] = { 0x5d, 0x00, 0x00, 0x80, 0x00, 0xff };
++const char xz_header[] = { (char)0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00 };
+ 
+ typedef char* byte_p;
+ 
+@@ -124,6 +129,31 @@ size_t uncompress_lzma_memory(byte_p compressed_data,
+ 	return uncompressed_max_size;
+ }
+ 
++size_t uncompress_xz_memory(const byte_p compressed_data,
++	size_t compressed_data_size, byte_p uncompressed_data,
++	size_t uncompressed_max_size) {
++	CXzUnpacker unpacker;
++	SizeT dest_len = uncompressed_max_size;
++	SizeT src_len = compressed_data_size;
++	ECoderStatus status;
++
++	CrcGenerateTable();
++	Crc64GenerateTable();
++	XzUnpacker_Construct(&unpacker, &g_Alloc);
++	SRes ret = XzUnpacker_CodeFull(&unpacker, (Byte *)uncompressed_data,
++		&dest_len, (const Byte *)compressed_data, &src_len,
++		CODER_FINISH_ANY, &status);
++	BoolInt finished = XzUnpacker_IsStreamWasFinished(&unpacker);
++	XzUnpacker_Free(&unpacker);
++
++	if (ret != SZ_OK || !finished) {
++		printf("XZ uncompress error. Errno: 0x%x, status %d.\n", ret, (int)status);
++		return 0;
++	}
++
++	return dest_len;
++}
++
+ int scan_file_for_data(char *filename, unsigned char *data, int data_size,
+ 	unsigned long start_location, unsigned long *data_address) {
+ 	FILE *pFile;
+@@ -238,6 +268,10 @@ int copy_file_part(const char* infile, const char* outfile,
+ 			printf("LZMA ramdisk detected\n");
+ 			uncompressed_size = uncompress_lzma_memory(buffer, file_size,
+ 				uncompressed_buffer, MEMORY_BUFFER_SIZE);
++		} else if (!memcmp(xz_header, buffer, sizeof(xz_header))) {
++			printf("XZ ramdisk detected\n");
++			uncompressed_size = uncompress_xz_memory(buffer, file_size,
++				uncompressed_buffer, MEMORY_BUFFER_SIZE);
+ 		}
+ 
+ 		free(buffer);
+-- 
+2.50.1
+

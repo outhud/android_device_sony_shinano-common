@@ -1,0 +1,58 @@
+From 65cdd52358629b6134362a1885936ecdb3299a45 Mon Sep 17 00:00:00 2001
+From: outhud <outhud@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 12:22:41 +0000
+Subject: [PATCH] RadioInterfaceCapabilityController: cache empty set without
+ IRadioConfig
+
+Legacy RILs without an IRadioConfig >= 1.1 service never deliver HAL
+device capabilities, so mRadioInterfaceCapabilities stays null and every
+getCapabilities() call waits 2 s for an answer that never comes.
+Settings calls it several times on its main thread when opening
+(CellularSecurityPreferenceController and others) and ANRs.
+
+When there is no RadioConfig proxy, cache an empty capability set,
+stop listening for radio-available events, and skip the wait.
+
+Change-Id: Ifcbccf414bdc0adf1bba2e331c1462d84dd9f7da
+---
+ .../RadioInterfaceCapabilityController.java     | 17 ++++++++++++++++-
+ 1 file changed, 16 insertions(+), 1 deletion(-)
+
+diff --git a/src/java/com/android/internal/telephony/RadioInterfaceCapabilityController.java b/src/java/com/android/internal/telephony/RadioInterfaceCapabilityController.java
+index e8ef142..53d534e 100644
+--- a/src/java/com/android/internal/telephony/RadioInterfaceCapabilityController.java
++++ b/src/java/com/android/internal/telephony/RadioInterfaceCapabilityController.java
+@@ -88,6 +88,20 @@ public class RadioInterfaceCapabilityController extends Handler {
+     private void requestCapabilities() {
+         if (mRadioInterfaceCapabilities != null) return;
+ 
++        if (mRadioConfig.getRadioConfigProxy(null).isEmpty()) {
++            // Legacy RIL without an IRadioConfig >= 1.1 service (e.g. Sony msm8974 on the
++            // 3.4 kernel): there are no HAL device capabilities to fetch, and leaving them
++            // null makes every getCapabilities() caller wait 2 s (Settings ANRs on open).
++            // Cache an empty set instead.
++            synchronized (mLockRadioInterfaceCapabilities) {
++                log("requestCapabilities: no IRadioConfig service, using empty capabilities");
++                mRadioInterfaceCapabilities = Collections.unmodifiableSet(new ArraySet<>());
++                unregister();
++                mLockRadioInterfaceCapabilities.notifyAll();
++            }
++            return;
++        }
++
+         mRadioConfig.getHalDeviceCapabilities(obtainMessage(
+                 EVENT_GET_HAL_DEVICE_CAPABILITIES_DONE));
+     }
+@@ -103,7 +117,8 @@ public class RadioInterfaceCapabilityController extends Handler {
+                 if (mRadioInterfaceCapabilities == null) {
+                     requestCapabilities();
+                     try {
+-                        if (Looper.myLooper() != getLooper()) {
++                        if (mRadioInterfaceCapabilities == null
++                                && Looper.myLooper() != getLooper()) {
+                             mLockRadioInterfaceCapabilities.wait(2000);
+                         }
+                     } catch (final InterruptedException ignored) {
+-- 
+2.50.1
+

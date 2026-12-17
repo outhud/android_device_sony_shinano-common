@@ -23,6 +23,11 @@ COMMON_PATH := device/sony/shinano-common
 DEVICE_PACKAGE_OVERLAYS += $(COMMON_PATH)/overlay
 
 
+# Recovery: mke2fs reads /etc/mke2fs.conf, but recovery only ships it as mke2fs.conf.recovery, so its ext4
+# got the built-in defaults (metadata_csum, orphan_file), which the 3.4 kernel cannot mount
+PRODUCT_COPY_FILES += \
+    system/extras/ext4_utils/mke2fs.conf:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/mke2fs.conf
+
 # APEX
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/media/ld.config.txt:$(TARGET_COPY_OUT_SYSTEM)/etc/swcodec/ld.config.txt
